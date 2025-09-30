@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protech Billing System Admin Panel</title>
+    <!-- Include Chart.js for graphing -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* --- NEW VIBRANT COLOR PALETTE --- */
+        :root {
+            --primary-color: #5b42a8; /* Deep Violet/Indigo for Headers & Main focus */
+            --secondary-color: #f4f7f9; /* Very Light Blue-Gray Background */
+            --card-bg: #ffffff; /* White Card/Sidebar Background */
+            --text-color: #212529; /* Dark Text */
+            --input-border: #ced4da;
+            --button-primary: #00bcd4; /* Vibrant Cyan/Teal for Main Buttons/Actions */
+            --button-danger: #ff5722; /* Bright Orange/Red for Warnings/Delete */
+            --accent-green: #8bc34a; /* Lime Green for Success/Active Status */
+            --card-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+            --border-radius: 0.75rem; /* Slightly larger radius */
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--secondary-color);
+            margin: 0;
+            padding: 0;
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* --- Global App Visibility Toggle --- */
+        #app-container.hidden {
+            display: none;
+        }
+        
+        /* --- Login Page Styles --- */
+        #login-page {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            /* Vibrant Gradient Background */
+            background: linear-gradient(135deg, var(--primary-color) 0%, #7e57c2 100%);
+        }
+
+        .login-card {
+            background-color: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: var(--border-radius);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3); /* Stronger shadow */
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .login-card h2 {
+            font-size: 1.75rem;
+            margin-bottom: 2rem;
+            color: var(--primary-color); /* Deep Violet Title */
+            font-weight: 900;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 0.75rem;
+            margin-bottom: 1rem;
+            border: 1px solid var(--input-border);
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        .login-input:focus {
+            border-color: var(--button-primary);
+            outline: none;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: var(--button-primary); /* Vibrant Cyan */
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-weight: 700;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .login-btn:hover {
+            background-color: #0097a7; /* Darker Cyan on hover */
+            transform: translateY(-1px);
+        }
+        
+        #login-message {
+            color: var(--button-danger);
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            min-height: 20px;
+        }
+
+        .recovery-message-success {
+            color: var(--accent-green) !important;
+            font-weight: 700;
+        }
+
+        /* Recovery Link Style */
+        #forgotPasswordLink {
+            display: block;
+            margin-top: 1rem;
+            color: #6c757d; 
+            font-size: 0.9rem;
+            text-decoration: none;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        #forgotPasswordLink:hover {
+            color: var(--primary-color);
+        }
+
+        /* --- Main App Styles --- */
+        .navbar { background-color: var(--primary-color); color: white; padding: 0.75rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); }
+        .navbar-brand { font-size: 1.5rem; font-weight: 700; }
+        .logout-btn { background-color: var(--button-danger); color: white; border: none; padding: 0.5rem 1rem; border-radius: var(--border-radius); cursor: pointer; font-weight: 500; text-decoration: none; transition: background-color 0.2s; }
+        .logout-btn:hover { background-color: #d84315; } /* Darker Orange/Red */
+        .main-wrapper { display: flex; flex-grow: 1; }
+        .sidebar { width: 250px; background-color: var(--card-bg); padding: 2rem 1rem; box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05); flex-shrink: 0; }
+        .sidebar-title { font-size: 1.1rem; font-weight: 700; color: var(--primary-color); margin-top: 0; margin-bottom: 1.5rem; text-transform: uppercase; }
+        .sidebar-link { display: block; color: var(--text-color); text-decoration: none; padding: 0.75rem 1rem; margin-bottom: 0.5rem; border-radius: var(--border-radius); transition: background-color 0.2s, color 0.2s; font-weight: 500; }
+        .sidebar-link:hover { background-color: #e9ecef; color: var(--primary-color); }
+        .sidebar-link.active { background-color: var(--button-primary); color: white; box-shadow: 0 4px 8px rgba(0, 188, 212, 0.3); } /* Vibrant Cyan Active */
+        .content-area { flex-grow: 1; padding: 2rem; overflow-y: auto; }
+        .page-content { display: none; }
+        .page-content.active { display: block; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-value { font-size: 2rem; font-weight: 900; margin: 0.25rem 0; color: var(--button-primary); } /* Vibrant Cyan Stats */
+        .stat-label { font-size: 0.9rem; color: #6c757d; font-weight: 500; }
+        .dashboard-stat-card { background-color: var(--card-bg); border-radius: var(--border-radius); box-shadow: var(--card-shadow); padding: 1.25rem; text-align: center; border-left: 5px solid var(--button-primary); } /* Added colorful border */
+        .chart-card { grid-column: 1 / -1; min-height: 400px; background-color: var(--card-bg); border-radius: var(--border-radius); box-shadow: var(--card-shadow); padding: 1.5rem; }
+        .card-header { font-size: 1.25rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--primary-color); }
+        .grid-container { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; max-width: 100%; }
+        .card { background-color: var(--card-bg); border-radius: var(--border-radius); box-shadow: var(--card-shadow); padding: 1.5rem; margin-bottom: 2rem; }
+        .input-group { display: flex; margin-bottom: 1rem; }
+        .input-group input, .input-group select { flex-grow: 1; padding: 0.75rem; border: 1px solid var(--input-border); border-radius: var(--border-radius); margin-right: 0.5rem; }
+        .input-group button { padding: 0.75rem 1.5rem; background-color: var(--button-primary); color: white; border: none; border-radius: var(--border-radius); cursor: pointer; font-weight: 500; transition: background-color 0.2s; }
+        .input-group button:hover { background-color: #0097a7; }
+        .subsection-title { font-weight: 700; margin-top: 1.5rem; margin-bottom: 0.75rem; color: var(--primary-color); }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .data-table th, .data-table td { padding: 0.75rem 0.5rem; text-align: left; }
+        .data-table th { font-weight: 700; border-bottom: 3px solid var(--primary-color); color: var(--primary-color); }
+        .data-table tr:not(:last-child) td { border-bottom: 1px solid #dee2e6; }
+        .data-table tr:hover { background-color: #f0f8ff; } /* Light hover for tables */
+        .action-btn { background: none; border: none; color: var(--button-danger); cursor: pointer; margin-right: 0.5rem; font-size: 0.9rem; font-weight: 500; transition: color 0.2s; }
+        .action-btn:hover { color: var(--primary-color); }
+        .clear-btn { background-color: var(--button-danger); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: var(--border-radius); cursor: pointer; font-weight: 500; margin-top: 1rem; transition: background-color 0.2s;}
+        .clear-btn:hover { background-color: #d84315; }
+
+        /* Custom Styles for User Creation Form */
+        #createUserForm .input-group { 
+            flex-direction: column; 
+            margin-bottom: 0.5rem; 
+        }
+        #createUserForm .input-group input,
+        #createUserForm .input-group select {
+            margin-bottom: 0.5rem;
+            margin-right: 0;
+            width: 100%; 
+        }
+        
+        /* Log Table Specific Styles */
+        .log-live-status td {
+            background-color: #e0f7fa; /* Very light cyan background */
+            font-weight: 700; 
+            border-bottom: 1px solid #dee2e6 !important;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 992px) {
+            .main-wrapper { flex-direction: column; }
+            .sidebar { width: 100%; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05); padding: 1rem; display: flex; flex-wrap: wrap; justify-content: space-around; }
+            .sidebar-title { display: none; }
+            .sidebar-link { display: inline-block; padding: 0.5rem 0.75rem; margin: 0.25rem; }
+            .content-area { padding: 1rem; }
+            .grid-container { grid-template-columns: 1fr; }
+            .input-group { flex-direction: column; }
+            .input-group input, .input-group select { margin-right: 0; margin-bottom: 0.5rem; }
+            .input-group button { width: 100%; }
+            .dashboard-stat-card { border-left: none; border-top: 5px solid var(--button-primary); }
+        }
+    </style>
+</head>
+<body>
+    
+    <!-- LOGIN PAGE (Visible by default) -->
+    <div id="login-page">
+        <div class="login-card">
+            
+            <!-- Default Login View -->
+            <div id="login-view">
+                <h2>Protech Admin Login</h2>
+                <p style="color: #6c757d; font-size: 0.9rem; margin-top: -1rem; margin-bottom: 1.5rem;">
+                    Use **admin** / **pass** to login (Demo Credentials)
+                </p>
+                <form id="login-form">
+                    <input type="text" id="usernameInput" class="login-input" placeholder="Username" required>
+                    <input type="password" id="passwordInput" class="login-input" placeholder="Password" required>
+                    <button type="submit" class="login-btn">Log In</button>
+                </form>
+                <a href="#" id="forgotPasswordLink">Forgot Password?</a>
+            </div>
+
+            <!-- Password Recovery View (Initially Hidden) -->
+            <div id="recovery-view" style="display: none;">
+                <h2>Password Recovery</h2>
+                <p style="color: #6c757d; font-size: 0.9rem; margin-top: -1rem; margin-bottom: 1.5rem;">
+                    Enter your email address. A reset link will be sent to this email (simulated).
+                </p>
+                <form id="recovery-form">
+                    <input type="email" id="recoveryEmailInput" class="login-input" placeholder="Enter your email address" required>
+                    <button type="submit" class="login-btn">Send Reset Link</button>
+                </form>
+                <div id="recovery-message" style="margin-top: 1rem; font-size: 0.9rem;"></div>
+                <button id="backToLoginBtn" class="login-btn" style="margin-top: 1rem; background-color: #6c757d;">Back to Login</button>
+            </div>
+            
+            <div id="login-message"></div>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER (Hidden until login) -->
+    <div id="app-container" class="hidden">
+        <div class="navbar">
+            <div class="navbar-brand">Protech Spot Billing System Admin</div>
+            <button class="logout-btn" id="logoutBtn">Logout</button>
+        </div>
+
+        <div class="main-wrapper">
+            <!-- LEFT SIDEBAR NAVIGATION -->
+            <div class="sidebar">
+                <h3 class="sidebar-title">Menu</h3>
+                <a href="#" class="sidebar-link active" data-page="dashboard">Dashboard</a>
+                <a href="#" class="sidebar-link" data-page="users">Users</a> 
+                <a href="#" class="sidebar-link" data-page="hotspot-management">Hotspot Management</a>
+                <a href="#" class="sidebar-link" data-page="packages">Packages</a> 
+                <a href="#" class="sidebar-link" data-page="reporting">Reporting</a>
+                <a href="#" class="sidebar-link" data-page="logs-history">Logs & History</a>
+                <a href="#" class="sidebar-link" data-page="mikrotik">MikroTik</a>
+                <a href="#" class="sidebar-link" data-page="system-settings">System Settings (General)</a>
+            </div>
+            <!-- END LEFT SIDEBAR NAVIGATION -->
+
+            <div class="content-area">
+
+                <!-- 1. DASHBOARD PAGE -->
+                <div id="dashboard-page" class="page-content active">
+                    <!-- Statistics Cards Grid -->
+                    <div class="dashboard-grid">
+                        <div class="dashboard-stat-card">
+                            <div class="stat-value" id="stat-total-users">1,450</div>
+                            <div class="stat-label">Total Registered Users</div>
+                        </div>
+                        <div class="dashboard-stat-card">
+                            <div class="stat-value" id="stat-monthly-revenue">$7,890</div>
+                            <div class="stat-label">Monthly Revenue (MTD)</div>
+                        </div>
+                        <div class="dashboard-stat-card">
+                            <div class="stat-value" id="stat-active-sessions">85</div>
+                            <div class="stat-label">Active Hotspot Sessions</div>
+                        </div>
+                        <div class="dashboard-stat-card">
+                            <div class="stat-value" id="stat-data-throughput">1.2 TB</div>
+                            <div class="stat-label">Total Data Throughput</div>
+                        </div>
+                    </div>
+
+                    <!-- Revenue Chart & Quick Access -->
+                    <div class="chart-card">
+                        <div class="card-header">Last 7 Days Revenue Trend</div>
+                        <p style="margin-top: -1rem; margin-bottom: 2rem;">
+                            Quick Access: There are currently <strong id="quick-active-count">85</strong> active sessions running. 
+                            <a href="#" onclick="showPage('hotspot-management-page');" style="color: var(--button-primary); font-weight: 700;">View Live Sessions</a>
+                        </p>
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 2. USERS MANAGEMENT PAGE (Updated with Add User Form) -->
+                <div id="users-page" class="page-content">
+                    <div class="grid-container">
+                        <div class="left-column">
+                            <!-- New User Creation Card -->
+                            <div class="card">
+                                <div class="card-header">Create New Customer Account</div>
+                                <p style="font-size: 0.9rem; color: #6c757d; margin-top: -1rem; margin-bottom: 1rem;">
+                                    Manually provision a new **PPPoE** or **Hotspot** user.
+                                </p>
+                                <form id="createUserForm">
+                                    <div class="input-group">
+                                        <select id="newUserTypeInput" required>
+                                            <option value="" disabled selected>Select User Type (Service)</option>
+                                            <option value="pppoe">PPPoE</option>
+                                            <option value="hotspot">Hotspot</option>
+                                        </select>
+                                    </div>
+                                    <div class="input-group">
+                                        <input type="text" id="newUsernameInput" placeholder="Username" required>
+                                    </div>
+                                    <div class="input-group">
+                                        <input type="password" id="newPasswordInput" placeholder="Password" required>
+                                    </div>
+                                    <div class="input-group">
+                                        <select id="newUserPackageInput" required>
+                                            <!-- Options populated by JavaScript -->
+                                        </select>
+                                    </div>
+                                    <div class="input-group">
+                                        <input type="email" id="newUserEmailInput" placeholder="Email (Optional)">
+                                    </div>
+                                    <button type="submit" class="login-btn" style="width: 100%; padding: 0.75rem;">Create Account</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="right-column">
+                            <!-- Registered Users Table -->
+                            <div class="card">
+                                <div class="card-header">Registered Customer Accounts</div>
+                                <div class="input-group" style="max-width: 100%;">
+                                    <input type="text" id="userSearchInput" class="login-input" style="margin-bottom: 0; flex-grow: 1; margin-right: 0.5rem;" placeholder="Search by username or email...">
+                                    <button class="login-btn" style="width: 120px; padding: 0.5rem;">Search</button>
+                                </div>
+                                <div class="table-responsive" style="margin-top: 1.5rem;">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Username</th>
+                                                <th>Service</th>
+                                                <th>Status</th>
+                                                <th>Package</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="registeredUsersTableBody">
+                                            <!-- Dynamic content added by JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. HOTSPOT MANAGEMENT PAGE -->
+                <div id="hotspot-management-page" class="page-content">
+                    <div class="grid-container">
+                        <div class="left-column">
+                            <!-- Card 1: Vouchers -->
+                            <div class="card">
+                                <div class="card-header">Voucher Codes</div>
+                                <div class="management-section">
+                                    <div class="subsection-title">Generate Vouchers</div>
+                                    <div class="input-group">
+                                        <input type="number" id="voucherQuantityInput" placeholder="Quantity (e.g., 50)" value="10" min="1">
+                                        <select id="voucherProfileSelect" style="flex-grow: 0; width: 250px; margin-right: 0.5rem;">
+                                            <!-- Options populated by JavaScript -->
+                                        </select>
+                                        <button id="generateVoucherBtn">Generate</button>
+                                    </div>
+                                    <div class="table-responsive" style="margin-top: 1rem;">
+                                        <table class="data-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Voucher Code</th>
+                                                    <th>Status</th>
+                                                    <th>Profile</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="vouchersTableBody">
+                                                <!-- Dynamic content added by JS -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <button class="clear-btn">Clear All Vouchers & Users (Demo)</button>
+                            </div>
+                        </div>
+
+                        <div class="right-column">
+                            <!-- Card: Active Users Table -->
+                            <div class="card">
+                                <div class="card-header">Hotspot Live Session Management</div>
+                                <div class="management-section">
+                                    <h4>Active Sessions</h4>
+                                    <div class="table-responsive">
+                                        <table class="data-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Username</th>
+                                                    <th>IP Address</th>
+                                                    <th>Uptime</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="activeUsersTableBody">
+                                                <!-- Dynamic content added by JS -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. PACKAGES PAGE -->
+                <div id="packages-page" class="page-content">
+                    <div class="grid-container">
+                        <div class="left-column">
+                            <!-- Card 2: Package Profile Management Card (Form) -->
+                            <div class="card">
+                                <div class="card-header">Create New Package Profile</div>
+                                
+                                <div class="subsection-title">Profile Details</div>
+                                <div class="input-group">
+                                    <input type="text" placeholder="Profile Name (e.g., Monthly 10Mbps)">
+                                    <button>Set Name</button>
+                                </div>
+                                <div class="input-group">
+                                    <input type="text" placeholder="Rate Limit (e.g., 10M/2M)">
+                                    <button>Set Limit</button>
+                                </div>
+                                <div class="input-group">
+                                    <select>
+                                        <option value="">Select Target Service</option>
+                                        <option value="hotspot">Hotspot</option>
+                                        <option value="pppoe">PPPoE</option>
+                                    </select>
+                                    <button>Set Service</button>
+                                </div>
+                                <div class="input-group">
+                                    <input type="number" placeholder="Price ($ or KES)">
+                                    <button>Set Price</button>
+                                </div>
+                                <button class="login-btn" style="width: 100%; margin-top: 0.5rem;">Save New Package</button>
+                            </div>
+                        </div>
+                        <div class="right-column">
+                            <!-- Existing Package Profiles Table -->
+                            <div class="card">
+                                <div class="card-header">Existing Package Profiles</div>
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Profile Name</th>
+                                                <th>Rate Limit</th>
+                                                <th>Service</th>
+                                                <th>Price</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="packagesTableBody">
+                                            <!-- Dynamic content added by JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 5. REPORTING PAGE (Placeholder) -->
+                <div id="reporting-page" class="page-content">
+                    <div class="card">
+                        <div class="card-header">Reporting Dashboard</div>
+                        <p>This section will feature graphs and detailed reports on network usage, billing history, and revenue metrics.</p>
+                        <p style="margin-top: 1rem;">**Placeholder Content:** Generate daily, weekly, or monthly usage reports.</p>
+                    </div>
+                </div>
+
+                <!-- 6. LOGS & HISTORY PAGE (Updated for logging) -->
+                <div id="logs-history-page" class="page-content">
+                    <div class="card">
+                        <div class="card-header">System Logs and Administrative Activity</div>
+                        <p style="font-size: 0.9rem; color: #6c757d; margin-top: -1rem; margin-bottom: 1.5rem;">
+                            Audit trail of all administrative actions and system events.
+                        </p>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 20%;">Timestamp</th>
+                                        <th style="width: 15%;">User ID</th>
+                                        <th>Action Performed</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="logsTableBody">
+                                    <!-- Dynamic content added by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. MIKROTIK PAGE (Updated for Script Generation) -->
+                <div id="mikrotik-page" class="page-content">
+                    <div class="card" style="max-width: 900px; margin: 0 auto;">
+                        <div class="card-header">MikroTik Router Configuration & Deployment</div>
+                        <p style="font-size: 0.9rem; color: #6c757d; margin-top: -1rem; margin-bottom: 1.5rem;">
+                            Generate a single script file (`.rsc`) to automatically provision all Hotspot profiles, PPPoE packages, and users on your MikroTik router.
+                        </p>
+
+                        <div class="grid-container" style="grid-template-columns: 1fr 2fr;">
+                            <!-- Connection and Generation Controls -->
+                            <div class="left-column">
+                                <div class="subsection-title">Router Parameters</div>
+                                <div class="input-group">
+                                    <input type="text" id="mikrotikIp" placeholder="Router IP Address (e.g., 192.168.88.1)" value="192.168.88.1">
+                                </div>
+                                <div class="input-group">
+                                    <input type="text" id="mikrotikHostname" placeholder="Router Hostname" value="RTR-Billing">
+                                </div>
+                                <div class="input-group">
+                                    <input type="text" id="mikrotikHotspotInterface" placeholder="Hotspot Interface Name (e.g., bridge-lan)" value="bridge-lan">
+                                </div>
+                                
+                                <button class="login-btn" id="generateMikroTikScriptBtn" style="background-color: var(--accent-green); width: 100%; margin-top: 1rem;">
+                                    Generate & Simulate Import Script
+                                </button>
+                                <button class="clear-btn" id="copyMikroTikScriptBtn" style="background-color: var(--primary-color); width: 100%; margin-top: 0.5rem;">
+                                    Copy Script to Clipboard
+                                </button>
+                            </div>
+                            
+                            <!-- Generated Script Display -->
+                            <div class="right-column">
+                                <div class="subsection-title" style="margin-top: 0;">Generated MikroTik Script (`/import file.rsc`)</div>
+                                <textarea id="mikrotikScriptOutput" 
+                                    rows="20" 
+                                    readonly 
+                                    style="width: 100%; 
+                                           font-family: monospace; 
+                                           font-size: 0.8rem; 
+                                           background-color: #f8f9fa; 
+                                           border: 1px solid #dee2e6; 
+                                           padding: 0.5rem; 
+                                           border-radius: var(--border-radius);"
+                                >
+# MikroTik RouterOS Script (.rsc)
+# Click 'Generate Script' to populate configuration.
+# This script provisions:
+# 1. Hotspot User Profiles (Bandwidth Limits)
+# 2. PPPoE Server Profiles (Bandwidth Limits)
+# 3. Static Users (Hotspot and PPPoE)
+#
+# Remember to update the Hotspot Interface Name!
+                                </textarea>
+                                <div id="mikrotik-message" style="margin-top: 0.75rem; font-size: 0.9rem; color: var(--button-primary); font-weight: 500;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 8. SYSTEM SETTINGS PAGE (General) -->
+                <div id="system-settings-page" class="page-content">
+                    <div class="card" style="max-width: 600px; margin: 0 auto;">
+                        <div class="card-header">General System Settings</div>
+                        
+                        <div class="subsection-title">Change Admin Password</div>
+                        <div class="input-group">
+                            <input type="password" placeholder="Enter new admin password">
+                            <button>Change</button>
+                        </div>
+                        
+                        <div class="subsection-title">Backup Database</div>
+                        <div class="input-group">
+                            <input type="text" placeholder="Enter backup path (optional)">
+                            <button>Backup</button>
+                        </div>
+
+                        <div class="subsection-title">Timezone & Localization</div>
+                        <div class="input-group">
+                            <select>
+                                <option>Africa/Nairobi (EAT)</option>
+                                <option>Europe/London (GMT)</option>
+                            </select>
+                            <button>Update</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Footer Section -->
+        <div class="footer" style="padding: 1rem; text-align: center; color: #6c757d; font-size: 0.85rem; border-top: 1px solid #e9ecef;">
+            Designed by Gedaliah Momanyi 2025@protech - Static Admin Panel Demo
+        </div>
+    </div> <!-- END app-container -->
+
+    <script>
+        // --- Core Data Storage ---
+        let packages = [
+            { id: '1hr', name: '1 Hour - Basic', limit: '512k/512k', service: 'Hotspot', price: 0.50 },
+            { id: '1day', name: '1 Day - Standard', limit: '2M/1M', service: 'Hotspot', price: 2.00 },
+            { id: '1week', name: '1 Week - Premium', limit: '5M/2M', service: 'Hotspot', price: 5.00 },
+            { id: 'm10', name: 'Monthly 10Mbps', limit: '10M/5M', service: 'PPPoE', price: 20.00 },
+            { id: 'mUnl', name: 'Monthly Unlimited', limit: '100M/50M', service: 'PPPoE', price: 50.00 },
+        ];
+        let activeUsers = [
+            { username: 'user_A', ip: '10.5.0.12', uptime: 5660 }, 
+            { username: 'client_B', ip: '10.5.0.15', uptime: 2845 },
+            { username: 'guest_C', ip: '10.5.0.33', uptime: 120 },
+            { username: 'pppoe_1', ip: '192.168.1.10', uptime: 10000 },
+        ];
+        let vouchers = [
+            { code: 'VCCode123', status: 'Active', profileId: '1hr' },
+            { code: 'VCCode456', status: 'Used', profileId: '1day' },
+        ];
+        let registeredUsers = [
+            { id: 1, username: 'admin', service: 'System', email: 'admin@protech.co.ke', status: 'Active', packageId: 'mUnl', date: '2024-01-01' },
+            { id: 2, username: 'jdoe', service: 'Hotspot', email: 'jdoe@mail.com', status: 'Suspended', packageId: '1hr', date: '2024-03-15' },
+            { id: 3, username: 'tech_user_1', service: 'PPPoE', email: 'tech1@company.com', status: 'Active', packageId: 'm10', date: '2024-05-20' },
+            { id: 4, username: 'customer_Z', service: 'Hotspot', email: 'z@test.com', status: 'Active', packageId: '1day', date: '2024-09-29' },
+            { id: 5, username: 'old_acc', service: 'PPPoE', email: 'old@user.net', status: 'Inactive', packageId: 'm10', date: '2023-11-10' },
+        ];
+        let logs = []; // Storage for administrative action logs
+
+        const mockRevenueData = {
+            labels: ['Day -6', 'Day -5', 'Day -4', 'Day -3', 'Day -2', 'Yesterday', 'Today'],
+            data: [300, 450, 600, 350, 700, 550, 780] 
+        };
+
+        let revenueChartInstance = null;
+        let isLoggedIn = false;
+
+        const getPackageName = (id) => packages.find(p => p.id === id)?.name || 'Unknown';
+        const getPackageService = (id) => packages.find(p => p.id === id)?.service || 'N/A';
+        const formatUptime = (totalSeconds) => {
+            const h = Math.floor(totalSeconds / 3600).toString().padStart(2, '0');
+            const m = Math.floor((totalSeconds % 3600) / 60).toString().padStart(2, '0');
+            const s = Math.floor(totalSeconds % 60 % 60).toString().padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        };
+        
+        // --- Logging Function ---
+        const logAction = (actionText) => {
+            const timestamp = new Date().toLocaleString();
+            // In a real application, the user would be determined by Firebase/Auth. 
+            const adminUser = 'admin'; 
+            const logEntry = {
+                id: logs.length + 1,
+                timestamp: timestamp,
+                user: adminUser,
+                action: actionText
+            };
+            logs.unshift(logEntry); // Add to the start (newest first)
+            console.log(`[LOG] ${timestamp} - ${adminUser}: ${actionText}`);
+            if(document.getElementById('logs-history-page')?.classList.contains('active')) {
+                renderLogs();
+            }
+        };
+
+
+        // --- Authentication/UI Toggles ---
+
+        const showLogin = () => {
+            document.getElementById('recovery-view').style.display = 'none';
+            document.getElementById('login-view').style.display = 'block';
+            document.getElementById('recovery-message').textContent = '';
+            document.getElementById('recoveryEmailInput').value = ''; 
+            document.getElementById('usernameInput').focus(); 
+        }
+
+        const showForgotPassword = () => {
+            document.getElementById('login-view').style.display = 'none';
+            document.getElementById('recovery-view').style.display = 'block';
+            document.getElementById('login-message').textContent = '';
+            document.getElementById('recoveryEmailInput').focus(); 
+        }
+
+        const handleRecovery = (e) => {
+            e.preventDefault();
+            const email = document.getElementById('recoveryEmailInput').value.trim();
+            const messageEl = document.getElementById('recovery-message');
+            messageEl.classList.remove('recovery-message-success');
+
+            if (email && email.includes('@')) {
+                messageEl.textContent = `Success! A password reset link has been simulatedly sent to: ${email}`;
+                messageEl.classList.add('recovery-message-success');
+                document.getElementById('recoveryEmailInput').value = '';
+                logAction(`Initiated password recovery simulation for email: ${email}`);
+            } else {
+                messageEl.textContent = `Error: Please enter a valid email address.`;
+            }
+        };
+
+        const loginAttempt = (e) => {
+            e.preventDefault();
+            const username = document.getElementById('usernameInput').value.trim();
+            const password = document.getElementById('passwordInput').value.trim();
+            const messageEl = document.getElementById('login-message');
+
+            const CORRECT_USERNAME = 'admin';
+            const CORRECT_PASSWORD = 'pass';
+
+            if (username === CORRECT_USERNAME && password === CORRECT_PASSWORD) {
+                isLoggedIn = true;
+                messageEl.textContent = '';
+                toggleAppVisibility();
+                showPage('dashboard-page');
+                logAction('Admin successfully logged in.');
+            } else {
+                messageEl.textContent = 'Invalid username or password.';
+                document.getElementById('passwordInput').value = ''; 
+                document.getElementById('usernameInput').focus();
+                logAction(`Failed login attempt with username: ${username}.`);
+            }
+        };
+
+        const logout = () => {
+            logAction('Admin logged out.');
+            isLoggedIn = false;
+            toggleAppVisibility();
+            document.getElementById('usernameInput').value = '';
+            document.getElementById('passwordInput').value = '';
+            document.getElementById('login-message').textContent = 'Logged out successfully.';
+            showLogin(); 
+        };
+        
+        const toggleAppVisibility = () => {
+            const loginPage = document.getElementById('login-page');
+            const appContainer = document.getElementById('app-container');
+
+            if (isLoggedIn) {
+                loginPage.style.display = 'none';
+                appContainer.classList.remove('hidden');
+                renderDashboard();
+                renderUserCreationProfiles();
+            } else {
+                loginPage.style.display = 'flex';
+                appContainer.classList.add('hidden');
+            }
+        };
+
+        // --- Render Functions ---
+
+        const renderDashboard = () => {
+            if (!document.getElementById('revenueChart')) return;
+            document.getElementById('stat-total-users').textContent = (registeredUsers.length).toLocaleString();
+            document.getElementById('stat-active-sessions').textContent = activeUsers.length;
+            
+            const quickCountEl = document.getElementById('quick-active-count');
+            if (quickCountEl) quickCountEl.textContent = activeUsers.length;
+            
+            const ctx = document.getElementById('revenueChart').getContext('2d');
+            if (revenueChartInstance) revenueChartInstance.destroy();
+
+            revenueChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: mockRevenueData.labels,
+                    datasets: [{
+                        label: 'Daily Revenue ($)',
+                        data: mockRevenueData.data,
+                        backgroundColor: 'rgba(0, 188, 212, 0.3)', /* Vibrant Cyan with opacity */
+                        borderColor: 'rgba(0, 188, 212, 1)',
+                        borderWidth: 3,
+                        tension: 0.4, 
+                        fill: true,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, title: { display: false } },
+                    scales: { y: { beginAtZero: true, title: { display: true, text: 'Revenue ($)', color: '#6c757d' } }, x: { grid: { display: false } } }
+                }
+            });
+        };
+
+        const renderUserCreationProfiles = () => {
+            const select = document.getElementById('newUserPackageInput');
+            if (select) {
+                select.innerHTML = '<option value="" disabled selected>Select Package Profile</option>' + packages
+                    .map(pkg => `<option value="${pkg.id}">${pkg.name} (${pkg.service})</option>`)
+                    .join('');
+            }
+        }
+        
+        const renderRegisteredUsers = () => {
+            const tbody = document.getElementById('registeredUsersTableBody');
+            if (!tbody) return;
+
+            tbody.innerHTML = registeredUsers.map(user => {
+                const statusColor = user.status === 'Active' ? 'var(--accent-green)' : (user.status === 'Suspended' ? 'var(--button-danger)' : '#6c757d');
+                const actionButtonText = user.status === 'Suspended' ? 'Activate' : 'Suspend';
+                const actionButtonColor = user.status === 'Suspended' ? 'var(--accent-green)' : 'var(--button-danger)';
+
+
+                return `
+                    <tr>
+                        <td>${user.username}</td>
+                        <td>${user.service}</td>
+                        <td><span style="color: ${statusColor}; font-weight: 500;">${user.status}</span></td>
+                        <td>${getPackageName(user.packageId)}</td>
+                        <td>
+                            <button class="action-btn" style="color: ${actionButtonColor};" onclick="toggleUserStatus(${user.id})">${actionButtonText}</button>
+                            <button class="action-btn" style="color: var(--primary-color);">View Profile</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        window.toggleUserStatus = (userId) => {
+            const user = registeredUsers.find(u => u.id === userId);
+            if (user) {
+                const oldStatus = user.status;
+                user.status = user.status === 'Active' ? 'Suspended' : 'Active';
+                logAction(`Toggled user status for ${user.username} from ${oldStatus} to ${user.status}.`);
+                renderRegisteredUsers();
+            }
+        }
+        
+        const addNewUser = (e) => {
+            e.preventDefault();
+            const username = document.getElementById('newUsernameInput').value.trim();
+            const password = document.getElementById('newPasswordInput').value.trim(); // Placeholder for actual API call
+            const service = document.getElementById('newUserTypeInput').value.trim();
+            const packageId = document.getElementById('newUserPackageInput').value.trim();
+            const email = document.getElementById('newUserEmailInput').value.trim();
+
+            if (!username || !password || !service || !packageId) {
+                console.error("Please fill in all required fields (Username, Password, Type, Package).");
+                // Note: Using console.error instead of alert() as per instruction
+                return;
+            }
+
+            if (registeredUsers.some(u => u.username === username)) {
+                console.error(`User ${username} already exists.`);
+                return;
+            }
+
+            const newUser = {
+                id: registeredUsers.length + 100, // New unique ID
+                username: username,
+                service: service,
+                email: email || 'N/A',
+                status: 'Active',
+                packageId: packageId,
+                date: new Date().toISOString().slice(0, 10)
+            };
+
+            registeredUsers.push(newUser);
+            
+            // Clear form
+            document.getElementById('createUserForm').reset();
+            
+            logAction(`Manually created new ${service} user: ${username} with package ${getPackageName(packageId)}.`);
+            
+            renderRegisteredUsers();
+            // Show a simple success message via console, as per instructions no alert()
+            console.log(`User ${username} successfully provisioned as ${service} user!`);
+        };
+
+
+        // Updated: renderPackages is now called from the #packages-page
+        const renderPackages = () => {
+            const tbody = document.getElementById('packagesTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = packages.map(pkg => `
+                <tr>
+                    <td>${pkg.name}</td>
+                    <td>${pkg.limit}</td>
+                    <td>${pkg.service}</td>
+                    <td>$${pkg.price.toFixed(2)}</td>
+                    <td><button class="action-btn">Edit</button><button class="action-btn">Delete</button></td>
+                </tr>
+            `).join('');
+
+            const select = document.getElementById('voucherProfileSelect');
+            if (select) {
+                select.innerHTML = '<option value="" disabled selected>Select Package Profile</option>' + packages
+                    .filter(pkg => pkg.service === 'Hotspot')
+                    .map(pkg => `<option value="${pkg.id}">${pkg.name}</option>`)
+                    .join('');
+            }
+        };
+
+        const renderActiveUsers = () => {
+            const tbody = document.getElementById('activeUsersTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = activeUsers.map(user => `
+                <tr>
+                    <td>${user.username}</td>
+                    <td>${user.ip}</td>
+                    <td>${formatUptime(user.uptime)}</td>
+                    <td><button class="action-btn" onclick="logAction('Kicked active session for user ${user.username}.');">Kick</button></td>
+                </tr>
+            `).join('');
+        };
+
+        const renderVouchers = () => {
+            const tbody = document.getElementById('vouchersTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = vouchers.map(voucher => `
+                <tr>
+                    <td>${voucher.code}</td>
+                    <td><span style="color: ${voucher.status === 'Active' ? 'var(--accent-green)' : 'var(--button-danger)'};">${voucher.status}</span></td>
+                    <td>${getPackageName(voucher.profileId)}</td>
+                    <td>
+                        <button class="action-btn" onclick="logAction('Toggled status for voucher ${voucher.code}.')">${voucher.status === 'Active' ? 'Disable' : 'Activate'}</button>
+                        <button class="action-btn" onclick="logAction('Deleted voucher ${voucher.code}.')">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        };
+
+        const renderLogs = () => {
+            const tbody = document.getElementById('logsTableBody');
+            if (!tbody) return;
+            
+            // Log entry showing the current admin session
+            const loggedInStatus = `
+                <tr class="log-live-status">
+                    <td colspan="3">
+                        <span style="color: var(--primary-color);">[LIVE]</span> Currently logged in as: admin
+                    </td>
+                </tr>
+            `;
+
+            const logRows = logs.map(log => `
+                <tr>
+                    <td>${log.timestamp}</td>
+                    <td>${log.user}</td>
+                    <td>${log.action}</td>
+                </tr>
+            `).join('');
+
+            tbody.innerHTML = loggedInStatus + logRows;
+        };
+
+
+        const generateCode = () => {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let code = '';
+            for (let i = 0; i < 8; i++) { code += chars.charAt(Math.floor(Math.random() * chars.length)); }
+            return code;
+        };
+        
+        const generateVouchers = () => {
+            const quantityInput = document.getElementById('voucherQuantityInput');
+            const profileSelect = document.getElementById('voucherProfileSelect');
+            const quantity = parseInt(quantityInput.value);
+            const profileId = profileSelect.value;
+            if (isNaN(quantity) || quantity < 1) { console.error('Please enter a valid quantity.'); return; }
+            if (!profileId) { console.error('Please select a package profile.'); return; }
+            for (let i = 0; i < quantity; i++) { vouchers.unshift({ code: generateCode(), status: 'Active', profileId: profileId }); }
+            quantityInput.value = 10;
+            profileSelect.value = '';
+            
+            logAction(`Generated ${quantity} new Hotspot vouchers for profile ${getPackageName(profileId)}.`);
+            
+            renderVouchers();
+            console.log(`${quantity} vouchers generated successfully!`);
+        };
+
+
+        // --- MikroTik Generation Logic ---
+        
+        const generateMikroTikScript = () => {
+            const ip = document.getElementById('mikrotikIp').value;
+            const hostname = document.getElementById('mikrotikHostname').value;
+            const hsInterface = document.getElementById('mikrotikHotspotInterface').value;
+            const scriptOutput = document.getElementById('mikrotikScriptOutput');
+            const messageEl = document.getElementById('mikrotik-message');
+
+            if (!ip || !hostname || !hsInterface) {
+                messageEl.textContent = "Please fill in all router parameters before generating the script.";
+                messageEl.style.color = 'var(--button-danger)';
+                return;
+            }
+            
+            messageEl.textContent = "Generating script...";
+            messageEl.style.color = 'var(--button-primary)';
+
+
+            // 1. System/Setup Commands
+            let script = `# MikroTik RouterOS Configuration Script (.rsc)
+# Generated by Protech Billing Admin Panel on ${new Date().toLocaleString()}
+# Router IP: ${ip} | Hostname: ${hostname}
+
+/system identity set name="${hostname}"
+
+# Recommended: Enable necessary services
+/ip service enable api
+
+# Simplified IP setup for demo
+/ip address add address=${ip}/24 interface=${hsInterface} comment="Billing System Router IP"
+
+/ip pool add name=hs-pool ranges=10.5.50.2-10.5.50.254
+
+# 2. Hotspot User Profiles (derived from packages data)
+# Syntax: /ip hotspot user profile add name=<profile-name> rate-limit=<upload>/<download>
+`;
+
+            packages.filter(p => p.service === 'Hotspot').forEach(pkg => {
+                script += `/ip hotspot user profile add name="${pkg.id}" rate-limit="${pkg.limit}" comment="Package: ${pkg.name} | Price: $${pkg.price.toFixed(2)}"\n`;
+            });
+            
+            script += `\n# 3. PPPoE Server Profiles (derived from packages data)
+# Syntax: /ppp profile add name=<profile-name> local-address=bridge remote-address=<pool> rate-limit=<upload>/<download>
+`;
+            packages.filter(p => p.service === 'PPPoE').forEach(pkg => {
+                // Using the hotspot pool for remote address for simplicity in this demo.
+                script += `/ppp profile add name="${pkg.id}" local-address=bridge remote-address=hs-pool rate-limit="${pkg.limit}" comment="Package: ${pkg.name} | Price: $${pkg.price.toFixed(2)}"\n`;
+            });
+
+
+            // 4. Hotspot/PPPoE Server Setup (Simplified)
+            script += `\n# 4. Hotspot Server Setup (IMPORTANT: Ensure interface '${hsInterface}' is correct!)
+/ip hotspot add interface=${hsInterface} name=hotspot1 address-pool=hs-pool \
+    profile=default-hsp default-config=no\n`;
+            
+            // 5. Static Users (Simulated - in a real scenario, these would be in a RADIUS server)
+            script += `\n# 5. Static Users (For demonstration only. Use User Manager/RADIUS for production!)
+`;
+            registeredUsers.forEach(user => {
+                const profileName = user.packageId;
+                if (user.service === 'Hotspot' && user.username !== 'admin') {
+                     script += `/ip hotspot user add name=${user.username} password=password profile=${profileName} comment="Created by Protech Billing"\n`;
+                } else if (user.service === 'PPPoE' && user.username !== 'admin') {
+                     script += `/ppp secret add name=${user.username} password=password service=pppoe profile=${profileName} comment="Created by Protech Billing"\n`;
+                }
+            });
+            
+            script += `\n# END OF SCRIPT\n`;
+            
+            scriptOutput.value = script;
+            
+            messageEl.textContent = "Script successfully generated! Copy and paste this into your MikroTik terminal, or save as a file and run '/import file.rsc'";
+            messageEl.style.color = 'var(--accent-green)';
+            
+            logAction(`Generated MikroTik configuration script (.rsc) for router ${hostname}.`);
+        };
+        
+        const copyMikroTikScript = () => {
+            const scriptOutput = document.getElementById('mikrotikScriptOutput');
+            const messageEl = document.getElementById('mikrotik-message');
+            
+            if (!scriptOutput.value || scriptOutput.value.includes("Click 'Generate Script'")) {
+                 messageEl.textContent = "Generate the script first before attempting to copy.";
+                 messageEl.style.color = 'var(--button-danger)';
+                 return;
+            }
+
+            try {
+                // Use document.execCommand('copy') as navigator.clipboard might fail in an iframe
+                scriptOutput.select();
+                scriptOutput.setSelectionRange(0, 99999); // For mobile devices
+                document.execCommand('copy');
+                messageEl.textContent = "MikroTik script copied to clipboard!";
+                messageEl.style.color = 'var(--button-primary)';
+                logAction(`Copied generated MikroTik script to clipboard.`);
+            } catch (err) {
+                console.error('Failed to copy text: ', err);
+                messageEl.textContent = "Error copying script. Please select text manually.";
+                messageEl.style.color = 'var(--button-danger)';
+            }
+        };
+
+
+        // --- Navigation Logic ---
+        const showPage = (pageId) => {
+            document.querySelectorAll('.page-content').forEach(page => {
+                page.classList.remove('active');
+            });
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) {
+                targetPage.classList.add('active');
+            } else {
+                 console.warn(`Page with ID ${pageId} not found.`);
+            }
+
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.classList.remove('active');
+                // The link data-page attribute is used to match the page ID (e.g., 'dashboard' -> 'dashboard-page')
+                if (link.getAttribute('data-page') + '-page' === pageId) {
+                    link.classList.add('active');
+                }
+            });
+            
+            // Re-render relevant data when navigating to a new page
+            if (isLoggedIn) {
+                if (pageId === 'dashboard-page') renderDashboard();
+                if (pageId === 'users-page') renderRegisteredUsers();
+                if (pageId === 'hotspot-management-page') {
+                    renderActiveUsers();
+                    renderVouchers();
+                }
+                if (pageId === 'packages-page') renderPackages(); 
+                if (pageId === 'logs-history-page') renderLogs();
+            }
+        };
+
+        // --- Event Listeners ---
+        const setupEventListeners = () => {
+            // Navigation
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const pageId = link.getAttribute('data-page') + '-page';
+                    showPage(pageId);
+                });
+            });
+
+            // Authentication
+            document.getElementById('login-form').addEventListener('submit', loginAttempt);
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+            document.getElementById('forgotPasswordLink').addEventListener('click', (e) => {
+                e.preventDefault();
+                showForgotPassword();
+            });
+            document.getElementById('backToLoginBtn').addEventListener('click', showLogin);
+            document.getElementById('recovery-form').addEventListener('submit', handleRecovery);
+
+
+            // Hotspot Management
+            const generateBtn = document.getElementById('generateVoucherBtn');
+            if (generateBtn) {
+                generateBtn.addEventListener('click', generateVouchers);
+            }
+
+            // User Management
+            const createUserForm = document.getElementById('createUserForm');
+            if (createUserForm) {
+                createUserForm.addEventListener('submit', addNewUser);
+            }
+            
+            // MikroTik Management
+            const generateMkTikBtn = document.getElementById('generateMikroTikScriptBtn');
+            const copyMkTikBtn = document.getElementById('copyMikroTikScriptBtn');
+
+            if (generateMkTikBtn) {
+                generateMkTikBtn.addEventListener('click', generateMikroTikScript);
+            }
+            if (copyMkTikBtn) {
+                copyMkTikBtn.addEventListener('click', copyMikroTikScript);
+            }
+
+
+            // Initial rendering of dashboard when logged in
+            if (isLoggedIn) {
+                renderDashboard(); 
+            }
+        };
+        
+        // --- Lifecycle and Initialization ---
+
+        const init = () => {
+            // Initial log entries
+            logAction('System loaded initial data successfully.');
+            
+            renderPackages();
+            renderVouchers(); // Used to render the select for vouchers
+            renderUserCreationProfiles();
+            setupEventListeners();
+            
+            // Initial state: ensure app is hidden and login view is shown
+            toggleAppVisibility(); 
+        };
+
+        // Call init when the DOM is fully loaded
+        document.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
